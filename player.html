@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hear the Difference, small player</title>
+<style>
+html,body{margin:0;height:100%;background:#1E1B3A;overflow:hidden}
+button{position:absolute;left:6px;width:46px;height:46px;border:0;padding:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+svg{display:block;width:46px;height:46px}
+.disc{fill:var(--c);transition:fill-opacity .2s}
+button:hover .disc{fill-opacity:.82}
+.bar{fill:none;stroke:var(--r);stroke-width:3;stroke-linecap:round;stroke-dasharray:132;stroke-dashoffset:132;transform:rotate(-90deg);transform-origin:23px 23px}
+.on .bar{animation:run linear forwards;animation-duration:var(--t)}
+@keyframes run{to{stroke-dashoffset:0}}
+.i{fill:var(--i)}.stop,.mute{display:none}.on .go{display:none}.on .stop{display:block}.on.silent .stop{display:none}.on.silent .mute{display:block}
+.wait .disc{fill-opacity:.55}
+</style>
+</head>
+<body>
+<script src="hear.js"></script>
+<script>
+const q = new URLSearchParams(location.search), H = (q.get('h') || '35-35-40-50-60-70').split('-').map(v => Math.max(0, Math.min(120, +v || 0)));
+const N = q.get('n') ? parseFloat(q.get('n')) : 99, KIND = [['typical', '#FFFFFF', 'with good hearing', '#1E1B3A', '#8F80F2'], ['loss', '#7C6BF0', 'with a hearing loss', '#FFFFFF', '#FFFFFF'], ['aids', '#12B08D', 'with hearing aids', '#FFFFFF', '#FFFFFF']], TOP = [16, 113, 210];
+fetch('sounds.json').then(r => r.json()).then(all => {
+  const want = (q.get('s') || 'Birdsong').replace(/_/g, ' '), s = all.find(x => x.name === want) || all.find(x => x.name === 'Birdsong');
+  KIND.forEach(([k, c, t, i1, i2], i) => {
+    const b = document.createElement('button'); b.style.cssText = 'top:' + TOP[i] + 'px;--c:' + c + ';--i:' + i1 + ';--r:' + i2; const name = 'Play ' + s.name + ' ' + t; b.setAttribute('aria-label', name); b.title = name;
+    b.innerHTML = '<svg viewBox="0 0 46 46" aria-hidden="true"><circle class="disc" cx="23" cy="23" r="21"/><circle class="bar" cx="23" cy="23" r="21"/><path class="i go" d="M18.5 14.6v16.8a1 1 0 0 0 1.5.9l13.6-8.4a1 1 0 0 0 0-1.7L20 13.7a1 1 0 0 0-1.5.9z"/><rect class="i stop" x="16.5" y="16.5" width="13" height="13" rx="2.5"/><path class="i mute" d="M13 19.5h4l6-5v17l-6-5h-4zM27 18.6l1.4-1.4 3.1 3.1 3.1-3.1 1.4 1.4-3.1 3.1 3.1 3.1-1.4 1.4-3.1-3.1-3.1 3.1-1.4-1.4 3.1-3.1z"/></svg>';
+    b.onclick = async () => {
+      if (b.classList.contains('on')) { Hear.stop(); return; }
+      b.classList.add('wait');
+      try {
+        await Hear.play(s, H, k, t => { b.classList.remove('wait'); b.style.setProperty('--t', t + 's'); b.classList.toggle('silent', Hear.spare(s, H, k, N) < 0); b.classList.add('on'); }, () => b.classList.remove('on', 'silent'), N);
+      } catch (e) { b.classList.remove('wait'); }
+    };
+    document.body.append(b);
+  });
+});
+</script>
+</body>
+</html>
